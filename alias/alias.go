@@ -10,8 +10,11 @@ import (
 	command "github.com/gloo-foo/cmd-uniq"
 )
 
+// Option is one setting of [Uniq].
+type Option = command.Option
+
 // Uniq re-exports the constructor.
-func Uniq(opts ...any) gloo.Command[[]byte, []byte] { return command.Uniq(opts...) }
+func Uniq(options ...Option) gloo.Command[[]byte, []byte] { return command.Uniq(options...) }
 
 // -d flag: emit only repeated groups
 const DuplicatesOnly = command.UniqDuplicatesOnly

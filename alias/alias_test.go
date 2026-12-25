@@ -27,7 +27,7 @@ func assertLines(t *testing.T, got, want []string) {
 	}
 }
 
-func run(t *testing.T, want []string, opts ...any) {
+func run(t *testing.T, want []string, opts ...uniq.Option) {
 	t.Helper()
 	lines, err := testable.TestLines(uniq.Uniq(opts...), input)
 	if err != nil {

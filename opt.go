@@ -1,5 +1,10 @@
 package command
 
+import gloo "github.com/gloo-foo/framework"
+
+// Option is one setting of [Uniq].
+type Option = gloo.Option[Settings]
+
 // uniqDuplicatesOnlyFlag enables -d: emit only groups that repeat.
 type uniqDuplicatesOnlyFlag bool
 
@@ -32,32 +37,22 @@ const (
 	UniqNoIgnoreCase uniqIgnoreCaseFlag = false
 )
 
-type flags struct {
+// Settings is what the options of one [Uniq] call select.
+type Settings struct {
 	duplicatesOnlyEnabled uniqDuplicatesOnlyFlag
 	uniqueOnlyEnabled     uniqUniqueOnlyFlag
 	countEnabled          uniqCountFlag
 	ignoreCaseEnabled     uniqIgnoreCaseFlag
 }
 
-// fold partitions opts: uniq's own option values are folded into the flag set,
-// and every other argument is passed through unchanged for the framework's
-// positional classifier.
-func fold(opts []any) (flags, []any) {
-	var f flags
-	rest := make([]any, 0, len(opts))
-	for _, o := range opts {
-		switch v := o.(type) {
-		case uniqDuplicatesOnlyFlag:
-			f.duplicatesOnlyEnabled = v
-		case uniqUniqueOnlyFlag:
-			f.uniqueOnlyEnabled = v
-		case uniqCountFlag:
-			f.countEnabled = v
-		case uniqIgnoreCaseFlag:
-			f.ignoreCaseEnabled = v
-		default:
-			rest = append(rest, o)
-		}
-	}
-	return f, rest
-}
+// Configure returns the settings with v in effect.
+func (v uniqDuplicatesOnlyFlag) Configure(s Settings) Settings { s.duplicatesOnlyEnabled = v; return s }
+
+// Configure returns the settings with v in effect.
+func (v uniqUniqueOnlyFlag) Configure(s Settings) Settings { s.uniqueOnlyEnabled = v; return s }
+
+// Configure returns the settings with v in effect.
+func (v uniqCountFlag) Configure(s Settings) Settings { s.countEnabled = v; return s }
+
+// Configure returns the settings with v in effect.
+func (v uniqIgnoreCaseFlag) Configure(s Settings) Settings { s.ignoreCaseEnabled = v; return s }

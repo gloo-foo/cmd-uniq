@@ -1,9 +1,11 @@
 package command_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
+	gloo "github.com/gloo-foo/framework"
 	"github.com/gloo-foo/testable"
 	"github.com/gloo-foo/testable/assertion"
 	"github.com/gloo-foo/testable/run"
@@ -11,7 +13,7 @@ import (
 	command "github.com/gloo-foo/cmd-uniq"
 )
 
-func lines(t *testing.T, input run.Input, opts ...any) []string {
+func lines(t *testing.T, input run.Input, opts ...command.Option) []string {
 	t.Helper()
 	got, err := testable.TestLines(command.Uniq(opts...), input)
 	assertion.NoError(t, err)
@@ -131,14 +133,41 @@ func TestUniq_IgnoreCaseWithCount(t *testing.T) {
 	assertion.Lines(t, got, []string{"      3 Hi"})
 }
 
-// ==============================================================================
-// Non-option arguments pass through to the framework classifier
-// ==============================================================================
+func TestUniqContract(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		input run.Input
+		cmd   gloo.Command[[]byte, []byte]
+		want  []string
+	}{
+		{"U1 first line of each run", "a\na\nb\na\n", command.Uniq(), []string{"a", "b", "a"}},
+		{"U1 an empty line is a line", "\n\na\n", command.Uniq(), []string{"", "a"}},
+		{"U2 repeated", "a\na\nb\n", command.Uniq(command.UniqDuplicatesOnly), []string{"a"}},
+		{"U2 not repeated", "a\na\nb\n", command.Uniq(command.UniqUniqueOnly), []string{"b"}},
+		{"U2 both", "a\na\nb\n", command.Uniq(command.UniqUniqueOnly, command.UniqDuplicatesOnly), nil},
+		{"U3 count", "a\na\nb\n", command.Uniq(command.UniqCount), []string{"      2 a", "      1 b"}},
+		{"U4 case", "a\nA\nB\n", command.Uniq(command.UniqIgnoreCase), []string{"a", "B"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			for range 2 { // a command is reusable
+				got, err := testable.TestLines(tt.cmd, tt.input)
+				assertion.NoError(t, err)
+				assertion.Lines(t, got, tt.want)
+			}
+		})
+	}
+}
 
-func TestUniq_NonOptionArgumentIsClassifiedNotFolded(t *testing.T) {
-	// A positional argument (a File-convertible string) is not one of uniq's
-	// options: it must pass through the option fold untouched, leaving every
-	// flag at its default, and the command still reads the piped stream.
-	got := lines(t, "a\na\nb\n", "ignored.txt")
-	assertion.Lines(t, got, []string{"a", "b"})
+// The output starts although the input has not ended.
+func TestUniqOutputsEachLineAsItArrives(t *testing.T) {
+	silent := gloo.Generate(t.Context(), func(ctx context.Context, send func([]byte) bool, _ func(error)) {
+		send([]byte("a"))
+		send([]byte("b"))
+		<-ctx.Done()
+	})
+	out := command.Uniq().Execute(t.Context(), silent)
+	defer out.Discard()
+	first := <-out.Chan()
+	assertion.NoError(t, first.Error)
+	assertion.Equal(t, string(first.Value), "a", "first line")
 }
