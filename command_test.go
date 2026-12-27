@@ -147,6 +147,7 @@ func TestUniqContract(t *testing.T) {
 		{"U2 both", "a\na\nb\n", command.Uniq(command.UniqUniqueOnly, command.UniqDuplicatesOnly), nil},
 		{"U3 count", "a\na\nb\n", command.Uniq(command.UniqCount), []string{"      2 a", "      1 b"}},
 		{"U4 case", "a\nA\nB\n", command.Uniq(command.UniqIgnoreCase), []string{"a", "B"}},
+		{"U4 the default", "a\nA\n", command.Uniq(command.UniqIgnoreCase, command.UniqNoIgnoreCase), []string{"a", "A"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			for range 2 { // a command is reusable
